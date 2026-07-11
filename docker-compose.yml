@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  pulsetrack-api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_HOST=pulsetrack-db
+      - DB_PORT=3306
+      - DB_NAME=pulsetrack
+      - DB_USER=pulsetrack_user
+      - DB_PASS=pulsetrack_password
+      - MAIL_USER=${MAIL_USER:-your_mailtrap_username}
+      - MAIL_PASS=${MAIL_PASS:-your_mailtrap_password}
+    depends_on:
+      pulsetrack-db:
+        condition: service_healthy
+    networks:
+      - pulsetrack-network
+
+  pulsetrack-db:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_DATABASE=pulsetrack
+      - MYSQL_USER=pulsetrack_user
+      - MYSQL_PASSWORD=pulsetrack_password
+      - MYSQL_ROOT_PASSWORD=root_password
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - pulsetrack-network
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  pulsetrack-network:
+    driver: bridge
+
+volumes:
+  db-data:
